@@ -19,6 +19,14 @@ from app.api.releases import router as releases_router
 from app.api.schema import router as schema_router
 from app.config import settings
 from app.logging_setup import configure_logging, new_request_id, request_id_var
+from app.oidc import (
+    OidcGateMiddleware,
+    handle_callback,
+    handle_login,
+    handle_logout,
+    me_payload,
+    session_from,
+)
 from app.rate_limit import limiter
 
 configure_logging(settings.log_level)
@@ -139,9 +147,37 @@ async def request_logging(request: Request, call_next):
     return response
 
 
+app.add_middleware(OidcGateMiddleware)
+
+
 @app.get("/api/health")
 async def health() -> dict[str, str]:
     return {"status": "ok", "version": __version__}
+
+
+@app.get("/api/me")
+async def me(request: Request) -> Response:
+    if not settings.oidc_enabled:
+        return JSONResponse({"oidc": False})
+    session = session_from(request)
+    if session is None:
+        return JSONResponse({"error": "unauthenticated"}, status_code=401)
+    return JSONResponse({**me_payload(session), "oidc": True})
+
+
+@app.get("/login")
+async def login(request: Request) -> Response:
+    return await handle_login(request)
+
+
+@app.get("/callback")
+async def callback(request: Request) -> Response:
+    return await handle_callback(request)
+
+
+@app.get("/logout")
+async def logout(request: Request) -> Response:
+    return await handle_logout(request)
 
 
 app.include_router(schema_router, prefix="/api")

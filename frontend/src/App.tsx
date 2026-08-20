@@ -13,7 +13,7 @@ import { Diagnostics } from "./components/Diagnostics";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { MobileNav, type MobilePane } from "./components/MobileNav";
 import { useSelection, type ViewTab } from "./stores/selectionStore";
-import { exportHtmlUrl } from "./api/client";
+import { ApiError, exportHtmlUrl, fetchMe, type MeResponse } from "./api/client";
 import { readHashSelection, writeHashSelection } from "./lib/deepLink";
 
 const TAB_LABELS: Record<ViewTab, string> = {
@@ -81,6 +81,7 @@ export default function App() {
   const diagnosticsVisible = useSelection((s) => s.diagnosticsVisible);
   const setDiagnosticsVisible = useSelection((s) => s.setDiagnosticsVisible);
   const diagnosticsCount = model?.diagnostics?.length ?? 0;
+  const [me, setMe] = useState<MeResponse | null>(null);
 
   const [structureCollapsed, setStructureCollapsed] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
@@ -94,6 +95,23 @@ export default function App() {
   useEffect(() => {
     window.localStorage.setItem("xsdv:structureCollapsed", structureCollapsed ? "1" : "0");
   }, [structureCollapsed]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchMe()
+      .then((payload) => {
+        if (!cancelled) setMe(payload);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        if (err instanceof ApiError && err.status === 401) {
+          window.location.href = "/login";
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -176,6 +194,16 @@ export default function App() {
             <a className="btn" href={exportHtmlUrl(schemaId)} target="_blank" rel="noopener noreferrer">
               Export HTML
             </a>
+          )}
+          {me?.oidc && (
+            <>
+              {me.email && (
+                <span className="text-sm text-slate-600 dark:text-slate-300">{me.email}</span>
+              )}
+              <a className="btn" href="/logout">
+                Log out
+              </a>
+            </>
           )}
           <ThemeToggle />
         </div>

@@ -20,6 +20,12 @@ class Settings:
     fetch_max_response_mb: int
     fetch_max_redirects: int
     cors_allow_origins: tuple[str, ...]
+    oidc_issuer: str
+    oidc_client_id: str
+    oidc_client_secret: str
+    oidc_redirect_uri: str
+    public_url: str
+    cookie_secret: str
 
     @property
     def max_upload_bytes(self) -> int:
@@ -28,6 +34,10 @@ class Settings:
     @property
     def fetch_max_response_bytes(self) -> int:
         return self.fetch_max_response_mb * 1024 * 1024
+
+    @property
+    def oidc_enabled(self) -> bool:
+        return bool(self.oidc_issuer)
 
 
 def _parse_host_patterns(raw: str) -> tuple[re.Pattern[str], ...]:
@@ -50,7 +60,34 @@ def _parse_origins(raw: str) -> tuple[str, ...]:
     return tuple(p.strip() for p in raw.split(",") if p.strip())
 
 
+def _normalize_issuer(raw: str) -> str:
+    value = raw.strip()
+    if not value:
+        return ""
+    return value.rstrip("/") + "/"
+
+
 def load_settings() -> Settings:
+    oidc_issuer = _normalize_issuer(os.getenv("OIDC_ISSUER", ""))
+    oidc_client_id = os.getenv("OIDC_CLIENT_ID", "").strip()
+    oidc_client_secret = os.getenv("OIDC_CLIENT_SECRET", "").strip()
+    oidc_redirect_uri = os.getenv("OIDC_REDIRECT_URI", "").strip()
+    public_url = os.getenv("PUBLIC_URL", "").strip().rstrip("/")
+    cookie_secret = os.getenv("COOKIE_SECRET", "").strip()
+    if oidc_issuer:
+        missing = [
+            name
+            for name, value in (
+                ("OIDC_CLIENT_ID", oidc_client_id),
+                ("OIDC_CLIENT_SECRET", oidc_client_secret),
+                ("OIDC_REDIRECT_URI", oidc_redirect_uri),
+                ("PUBLIC_URL", public_url),
+                ("COOKIE_SECRET", cookie_secret),
+            )
+            if not value
+        ]
+        if missing:
+            raise ValueError(f"OIDC_ISSUER is set; missing required OIDC settings: {', '.join(missing)}")
     return Settings(
         port=int(os.getenv("PORT", "8080")),
         max_upload_mb=int(os.getenv("MAX_UPLOAD_MB", "50")),
@@ -63,6 +100,12 @@ def load_settings() -> Settings:
         fetch_max_response_mb=int(os.getenv("FETCH_MAX_RESPONSE_MB", "10")),
         fetch_max_redirects=int(os.getenv("FETCH_MAX_REDIRECTS", "3")),
         cors_allow_origins=_parse_origins(os.getenv("CORS_ALLOW_ORIGINS", "")),
+        oidc_issuer=oidc_issuer,
+        oidc_client_id=oidc_client_id,
+        oidc_client_secret=oidc_client_secret,
+        oidc_redirect_uri=oidc_redirect_uri,
+        public_url=public_url,
+        cookie_secret=cookie_secret,
     )
 
 

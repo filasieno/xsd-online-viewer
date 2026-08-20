@@ -40,6 +40,12 @@ sizing, env vars, smoke test, rollback) lives in
 | `SCHEMA_CACHE_TTL_MIN` | `60` | In-memory parse-cache TTL in minutes |
 | `SCHEMA_CACHE_MAX_ENTRIES` | `32` | Max. number of cached parsed schemas |
 | `LOG_LEVEL` | `INFO` | Log level (DEBUG, INFO, WARNING, ERROR) |
+| `OIDC_ISSUER` | *(empty)* | Optional OIDC issuer (trailing slash normalized). Unset = no login. When set, the other OIDC variables are required. |
+| `OIDC_CLIENT_ID` | *(empty)* | Confidential Hydra client id (required if `OIDC_ISSUER` is set) |
+| `OIDC_CLIENT_SECRET` | *(empty)* | Client secret for `client_secret_basic` token exchange |
+| `OIDC_REDIRECT_URI` | *(empty)* | Must match the Hydra redirect, typically `{PUBLIC_URL}/callback` |
+| `PUBLIC_URL` | *(empty)* | Public origin with no trailing slash. Enables `Secure` cookies when `https://`. Used as post-logout redirect. |
+| `COOKIE_SECRET` | *(empty)* | HMAC key for `xsd_session` / `xsd_oidc` cookies |
 
 ### Locking URL fetching down to specific hosts
 
@@ -68,9 +74,15 @@ Every parse happens with hardened lxml settings:
   hardened deployments.
 
 No uploads are persisted to disk; parsed schemas live in an in-memory cache
-with TTL. The viewer does **not** provide authentication — put a reverse
-proxy (`oauth2-proxy`, nginx Basic Auth, etc.) in front of it when exposing
-beyond a trusted network.
+with TTL.
+
+Authentication is **optional**. When `OIDC_ISSUER` is unset, the viewer stays
+open (no login) — put a reverse proxy (`oauth2-proxy`, nginx Basic Auth, etc.)
+in front of it when exposing beyond a trusted network. When `OIDC_ISSUER` and
+the other OIDC variables are set, the FastAPI process acts as a confidential
+OIDC BFF (authorization code + PKCE S256, `client_secret_basic`). Unauthenticated
+browsers are redirected to `/login`; `/api/*` (except `/api/health`) returns 401
+until a session cookie is established. `/api/health` stays public for probes.
 
 ## Architecture
 

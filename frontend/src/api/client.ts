@@ -168,3 +168,21 @@ export function exportHtmlUrl(schemaId: string): string {
 export function exportFormattedFileUrl(schemaId: string, fileId: string): string {
   return `${API_BASE}/schema/${schemaId}/file/${fileId}/formatted`;
 }
+
+export interface MeResponse {
+  oidc: boolean;
+  sub?: string;
+  email?: string;
+  given_name?: string;
+  family_name?: string;
+  name?: string;
+  roles?: string[];
+}
+
+export async function fetchMe(): Promise<MeResponse> {
+  const response = await fetch(`${API_BASE}/me`, { credentials: "same-origin" });
+  if (response.status === 401) {
+    throw new ApiError("unauthenticated", 401);
+  }
+  return handleJson<MeResponse>(response);
+}
