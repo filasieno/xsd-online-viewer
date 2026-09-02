@@ -1,0 +1,19 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: xsd-online-viewer
+  title: XSD online viewer
+  description: >-
+    XSD viewer application source (fork). Cluster GitOps is
+    1tdb-xsd-online-viewer (GitLab); this repo is GitHub
+    filasieno/xsd-online-viewer.
+  annotations:
+    github.com/project-slug: filasieno/xsd-online-viewer
+    backstage.io/source-location: url:https://github.com/filasieno/xsd-online-viewer
+  tags:
+    - xsd
+spec:
+  type: website
+  lifecycle: production
+  owner: developers
+  system: infra
