@@ -12,8 +12,16 @@ metadata:
     backstage.io/source-location: url:https://github.com/filasieno/xsd-online-viewer
   tags:
     - xsd
+  links:
+    - url: https://xsd.1tdb.io
+      title: XSD viewer
+    - url: https://github.com/filasieno/xsd-online-viewer
+      title: GitHub
+      icon: github
 spec:
   type: website
   lifecycle: production
   owner: developers
   system: infra
+  dependsOn:
+    - component:default/xsd-viewer
